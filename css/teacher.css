@@ -23,3 +23,8 @@ body.teacher { height: auto; min-height: 100vh; }
 .assign select { max-width: 220px; }
 #add { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
 #add h2 { width: 100%; }
+.jobs { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jobs li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.jobs .state { color: var(--dim); font-size: 13px; }
+.gone { margin-left: auto; padding: 6px 10px; }
+.teacher input.minutes { width: 66px; }

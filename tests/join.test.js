@@ -1,7 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fakeSheet = require("./fake-sheet");
 
 function begin() {
-  const sheet = fakeSheet(), made = sheet.teacher({ a: "assign", name: "Maya", piece: "opening:right", bpm: 60 });
+  const sheet = fakeSheet(), made = sheet.teacher({ a: "assign", name: "Maya", list: [{ piece: "opening:right", bpm: 60 }] });
   return { ...sheet, id: made.code, code: made.link.split("#")[1] };
 }
 const look = { nick: "Star", icon: "🚀", color: "purple" };

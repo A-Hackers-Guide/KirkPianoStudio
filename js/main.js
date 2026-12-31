@@ -1,8 +1,8 @@
 /* ---------- Start the page ---------- */
-if (!navigator.requestMIDIAccess) { $("connect").hidden = true; $("mic").classList.add("main"); }
+if (!navigator.requestMIDIAccess) { setStatus(whyNoKeyboard()); }
 current = Math.max(0, LESSONS.findIndex((_, i) => bestStars(i) < UNLOCK));
 fillMenu();
-showIntro();
+showHome();
 showSpeed();
 showStudent();
 sendWaiting();

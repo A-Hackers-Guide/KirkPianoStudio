@@ -49,13 +49,13 @@ const FREE = [
 const MODES = [...LESSONS, ...FREE];
 const UNLOCK = 2;                                      // stars needed to open the next lesson
 let current = 0;                                       // which of MODES is picked
-const bestStars = i => Math.max(0, ...load().filter(r => r.part === MODES[i].id && r.hands === MODES[i].hands).map(r => r.stars));
+const bestStars = i => Math.max(0, ...load().filter(r => r.part === MODES[i].id && r.hands === MODES[i].hands && !r.follow).map(r => r.stars));
 const isOpen = i => i === 0 || i >= LESSONS.length || bestStars(i) > 0 || bestStars(i - 1) >= UNLOCK;
 const titleOf = i => i < LESSONS.length ? `${i + 1}. ${MODES[i].name}` : MODES[i].name;
 
 function fillMenu() {
   const opt = i => `<option value="${i}" ${isOpen(i) ? "" : "disabled"}>${titleOf(i)}${isOpen(i) ? "" : " (locked)"}</option>`;
-  const idx = MODES.map((_, i) => i);
+  const idx = MODES.map((_, i) => i).filter(i => !MODES[i].hidden);
   $("lesson").innerHTML = `<optgroup label="Lessons">${idx.filter(i => i < LESSONS.length).map(opt).join("")}</optgroup>
     <optgroup label="Free play">${idx.filter(i => i >= LESSONS.length).map(opt).join("")}</optgroup>`;
   $("lesson").value = current;

@@ -2,7 +2,7 @@ const test = require("node:test"), assert = require("node:assert/strict"), fakeS
 
 function begin() {
   const sheet = fakeSheet();
-  const { code } = sheet.teacher({ a: "assign", name: "Maya", piece: "opening:right", bpm: 60 });
+  const { code } = sheet.teacher({ a: "assign", name: "Maya", list: [{ piece: "opening:right", bpm: 60 }] });
   return { ...sheet, code, go: more => sheet.play(code, more) };
 }
 function winPrize(s) {
@@ -18,7 +18,7 @@ test("teacher actions need the key", () => {
 });
 test("an unknown student is refused", () => assert.equal(begin().post({ a: "me", s: "nobody" }).ok, false));
 test("a name can't become a spreadsheet formula", () => {
-  assert.equal(fakeSheet().teacher({ a: "assign", name: "=SUM(1)", piece: "opening:right", bpm: 60 }).name, "SUM(1)");
+  assert.equal(fakeSheet().teacher({ a: "assign", name: "=SUM(1)", list: [{ piece: "opening:right", bpm: 60 }] }).name, "SUM(1)");
 });
 test("a one-time link looks right and doesn't contain the private id", () => {
   const s = begin(), { link } = s.teacher({ a: "students" }).students[0];
@@ -79,11 +79,51 @@ test("giving the prize starts over", () => {
 });
 test("a new piece resets the row but keeps practice days", () => {
   const s = begin(); s.go(); s.go();
-  const r = s.teacher({ a: "assign", s: s.code, piece: "whole:both", bpm: 80 });
+  const r = s.teacher({ a: "assign", s: s.code, list: [{ piece: "whole:both", bpm: 80 }] });
   assert.deepEqual([r.inRow, r.days, r.bpm], [0, 1, 80]);
 });
 test("bad tempos and pieces are refused", () => {
   const s = begin();
-  assert.equal(s.teacher({ a: "assign", s: s.code, piece: "opening:right", bpm: 900 }).ok, false);
-  assert.equal(s.teacher({ a: "assign", s: s.code, piece: "jazz", bpm: 60 }).ok, false);
+  assert.equal(s.teacher({ a: "assign", s: s.code, list: [{ piece: "opening:right", bpm: 900 }] }).ok, false);
+  assert.equal(s.teacher({ a: "assign", s: s.code, list: [{ piece: "jazz", bpm: 60 }] }).ok, false);
+});
+test("with several pieces, every one has to be passed", () => {
+  const s = begin();
+  s.teacher({ a: "assign", s: s.code, list: [{ piece: "opening:right", bpm: 60 }, { piece: "L6:left", bpm: 50 }] });
+  let r = winPrize(s);
+  assert.deepEqual([r.list[0].passed, r.prize], [true, false]);
+  for (let i = 0; i < 3; i++) r = s.go({ piece: "L6:left", bpm: 50 });
+  assert.equal(r.prize, true);
+});
+test("changing the list keeps progress on pieces that didn't change", () => {
+  const s = begin(); s.go(); s.go();
+  const r = s.teacher({ a: "assign", s: s.code, list: [{ piece: "opening:right", bpm: 60 }, { piece: "L9:right", bpm: 60 }] });
+  assert.deepEqual([r.list[0].inRow, r.list[1].inRow], [2, 0]);
+});
+test("nothing assigned means no prize by accident", () => {
+  const s = begin(); s.teacher({ a: "assign", s: s.code, list: [] });
+  assert.equal(winPrize(s).prize, false);
+});
+test("the same piece twice, or too many pieces, is refused", () => {
+  const s = begin(), one = { piece: "L1:right", bpm: 60 };
+  assert.match(s.teacher({ a: "assign", s: s.code, list: [one, one] }).error, /twice/);
+  assert.equal(s.teacher({ a: "assign", s: s.code, list: Array(7).fill(one) }).ok, false);
+});
+test("two students can't have the same name, because Cadenza matches by name", () => {
+  assert.match(begin().teacher({ a: "assign", name: "maya", list: [] }).error, /already/);
+});
+test("finishing the day shows up for the teacher, once", () => {
+  const s = begin(), done = { a: "day", s: s.code, id: "day-000001", day: s.day(), minutes: 16, points: 42, tricky: "The climb" };
+  assert.equal(s.teacher({ a: "students" }).students[0].doneToday, false);
+  s.post(done); s.post({ ...done, id: "day-000002", minutes: 20 });
+  const m = s.teacher({ a: "students" }).students[0];
+  assert.deepEqual([m.doneToday, m.last.minutes, m.last.tricky, s.tabs.Days.g.length], [true, 20, "The climb", 2]);
+  s.skipDays(1);
+  assert.equal(s.teacher({ a: "students" }).students[0].doneToday, false);
+});
+test("a new assignment after finishing means there's more to do today", () => {
+  const s = begin();
+  s.post({ a: "day", s: s.code, id: "day-000001", day: s.day(), minutes: 16, points: 42 });
+  assert.equal(s.teacher({ a: "assign", s: s.code, list: [] }).doneToday, true);
+  assert.equal(s.teacher({ a: "assign", s: s.code, list: [{ piece: "L2:right", bpm: 60 }] }).doneToday, false);
 });

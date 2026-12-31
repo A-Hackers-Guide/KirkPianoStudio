@@ -10,6 +10,8 @@ const setWaiting = list => { try { localStorage.setItem(WAITING, JSON.stringify(
 
 const ask = body => askCloud({ s: student.code, ...body });
 
+const newId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12).padEnd(8, "0");
+
 let sending = false;
 async function sendWaiting() {                         // runs that couldn't be sent stay here and go next time
   if (!student || sending) return;
@@ -30,19 +32,18 @@ async function sendWaiting() {                         // runs that couldn't be 
   }
   sending = false;
   showStudent();
+  if (!game && !coach.on && ($("go") || $("more"))) showHome();       // a new assignment can change today's plan
 }
 
+// A run where the song waited counts as practice, but not towards the prize's "3 in a row"
 function logRun(run, hit) {
   if (!student) return;
-  const d = new Date(), two = n => String(n).padStart(2, "0");
-  setWaiting([...waiting(), { a: "run", id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12).padEnd(8, "0"), day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
-    piece: pieceKey(MODES[current]), bpm: run.bpm, score: run.pct, hit, input: inputMode() }]);
+  setWaiting([...waiting(), { a: "run", id: newId(), day: today(),
+    piece: run.follow ? "follow:" + run.hands : pieceKey(MODES[current]), bpm: run.bpm, score: run.pct, hit, input: inputMode() }]);
   sendWaiting();
 }
 
 const dots = (n, of) => `<span class="dots" aria-hidden="true">${"●".repeat(Math.min(n, of))}<i>${"●".repeat(Math.max(0, of - n))}</i></span>`;
-const mine = () => MODES.findIndex((m, i) => i >= LESSONS.length && pieceKey(m) === status?.piece) >= 0
-  ? MODES.findIndex((m, i) => i >= LESSONS.length && pieceKey(m) === status.piece) : MODES.findIndex(m => pieceKey(m) === status?.piece);
 const safe = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function showStudent() {
@@ -54,15 +55,14 @@ function showStudent() {
     ? `<label>Playing: <select id="who">${others.map(p => `<option value="${safe(p.code)}" ${p.code === student.code ? "selected" : ""}>${safe(p.icon)} ${safe(p.name)}</option>`).join("")}</select></label>` : "";
   const wireWho = () => { if (who) { $("who").disabled = !!game; $("who").onchange = e => { savePlayers({ ...getPlayers(), now: e.target.value }); location.reload(); }; } };
   if (!s) { box.innerHTML = `<p>${student.problem || "Finding your piece..."}</p>${who}`; wireWho(); return; }
-  box.innerHTML = `<p>${safe(s.icon)} <b>Hi ${safe(s.name)}!</b> Your piece: <b>${safe(s.pieceName)}</b> at <b>${+s.bpm} BPM</b></p>
+  const list = s.list.map(a => `${safe(a.name)} at ${+a.bpm} BPM ${a.passed ? '<b class="ok">✓</b>' : dots(+a.inRow, +s.rowNeeded)}`);
+  box.innerHTML = `<p>${safe(s.icon)} <b>Hi ${safe(s.name)}!</b></p>
     ${s.prize ? `<p class="prize">★ You earned a prize! Tell your teacher at your next lesson.</p>`
-    : `<p>Practice days ${dots(+s.days, +s.daysNeeded)} ${+s.days} of ${+s.daysNeeded}</p>
-       <p>${+s.pass}% or better in a row ${dots(+s.inRow, +s.rowNeeded)} ${s.passed ? "Done!" : `${+s.inRow} of ${+s.rowNeeded}`}</p>`}
+    : `<p>Practice days ${dots(+s.days, +s.daysNeeded)} ${+s.days} of ${+s.daysNeeded}</p>`}
+    ${list.length ? list.map(x => `<p>${x}</p>`).join("") : "<p>Nothing assigned yet, so you can work on the whole song.</p>"}
     ${student.problem ? `<p class="warn">${student.problem}</p>` : ""}
-    ${who}
-    <button class="main" id="playmine" ${connected && !game && mine() >= 0 ? "" : "disabled"}>Play my piece</button>`;
+    ${who}`;
   wireWho();
-  $("playmine").onclick = () => { setBpm(+status.bpm); pick(mine()); start(); };
 }
 function setBpm(bpm) {
   let v = Math.round(1000 * Math.log(bpm) / Math.log(MAX_BPM));

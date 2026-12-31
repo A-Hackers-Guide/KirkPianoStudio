@@ -16,7 +16,7 @@ function click(when, accent) {
 
 // Lines clicks up with the song. Books each one slightly early so it lands exactly on the beat.
 function runMetronome(t) {
-  if (!audio) return;
+  if (!audio || game.follow) return;                   // no clicks when the song is following the player
   const step = game.unit * 2, ahead = 120;             // one click per eighth note
   const k = Math.ceil((t - LEAD) / step);
   const wait = LEAD + k * step - t, beat = k * 2;

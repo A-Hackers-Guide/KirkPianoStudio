@@ -1,5 +1,7 @@
 /* ---------- Teacher page ----------
-   Talks to the teacher's own Google Sheet. The key stays in this tab unless "Remember me" is ticked. */
+   Talks to the teacher's own Google Sheet. The key stays in this tab unless "Keep this device unlocked" is ticked.
+   The passcode is checked by the sheet, never here, because anyone can read the code of a web page. */
+const LOCK_AFTER = 15 * 60000;                         // lock by itself after this long with nobody using it
 const $ = id => document.getElementById(id);
 const KEEP = "piano-game-teacher";
 let login = null, pieces = {};
@@ -10,6 +12,7 @@ function remembered() {
   return null;
 }
 function remember(v, forever) {
+  forget();
   const [tab, device] = stores();
   try { (forever ? device : tab)?.setItem(KEEP, JSON.stringify(v)); } catch {}
 }
@@ -21,7 +24,7 @@ async function ask(body) {
   try { return await askCloud({ key: login.key, ...body }); }
   catch (err) {
     if (!err.refused) throw new Error("Can't reach your sheet. Check the internet, then the address in js/config.js.");
-    throw new Error(err.message === "Wrong key" ? "That key isn't right. Copy it from the sheet again." : err.message);
+    throw new Error(err.message === "Wrong key" ? "The passcode was changed. Unlock again." : err.message);
   }
 }
 
@@ -46,21 +49,36 @@ function progress(p, label, n, of) {
 
 function card(s) {
   const el = $("row").content.firstElementChild.cloneNode(true), q = sel => el.querySelector(sel);
-  const piece = q("select"), bpm = q("input"), save = q(".save"), give = q(".give"), copy = q(".copy");
+  const save = q(".save"), give = q(".give"), copy = q(".copy");
   q("h2").textContent = s.name;
   q(".prize").hidden = give.hidden = !s.prize;
   el.classList.toggle("won", s.prize);
   progress(q(".days"), "Practice days", s.days, s.daysNeeded);
-  progress(q(".inrow"), `${s.pass}% or better in a row`, s.inRow, s.rowNeeded);
+  q(".last").textContent = s.doneToday ? `✓ Finished today: ${s.last.minutes} min, ${s.last.points} progress points` : s.last ? `Last finished ${new Date(s.last.day + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}` : "Hasn't finished a practice yet";
+  if (s.last?.tricky) q(".last").textContent += `. Tricky: ${s.last.tricky}`;
+  q(".last").classList.toggle("ok", s.doneToday);
   if (s.micRuns) { q(".mic").hidden = false; q(".mic").textContent = `${s.micRuns} of these tries used the microphone, which can miss notes.`; }
-  fill(piece, s.piece);
-  bpm.value = s.bpm;
-  const changed = () => { save.disabled = piece.value === s.piece && +bpm.value === s.bpm; };
-  piece.onchange = bpm.oninput = changed;
+  const minutes = q(".minutes"), jobs = q(".jobs"), more = q(".more");
+  const read = () => [...jobs.children].map(li => ({ piece: li.querySelector("select").value, bpm: +li.querySelector("input").value }));
+  const now = JSON.stringify([s.list.map(a => ({ piece: a.piece, bpm: a.bpm })), s.minutes]);
+  const changed = () => { save.disabled = JSON.stringify([read(), +minutes.value]) === now; more.hidden = jobs.children.length >= 6; };
+  const addJob = (piece, bpm, state = "") => {
+    const li = $("job").content.firstElementChild.cloneNode(true);
+    fill(li.querySelector("select"), piece);
+    li.querySelector("input").value = bpm;
+    li.querySelector(".state").textContent = state;
+    li.querySelector(".gone").onclick = () => { li.remove(); changed(); };
+    jobs.append(li);
+  };
+  s.list.forEach(a => addJob(a.piece, a.bpm, a.passed ? "✓ Passed" : `${a.inRow} of ${s.rowNeeded} in a row`));
+  minutes.value = s.minutes;
+  more.onclick = () => { const used = read().map(j => j.piece); addJob(Object.keys(pieces).find(p => !used.includes(p)), 60); changed(); };
+  q(".assign").oninput = changed;
+  changed();
   save.onclick = async () => {
-    if (!bpm.reportValidity()) return;
+    if ([...el.querySelectorAll(".assign input")].some(i => !i.reportValidity())) return;
     let next;
-    if (await run(save, async () => { next = await ask({ a: "assign", s: s.code, piece: piece.value, bpm: +bpm.value }); }, `Assigned to ${s.name}.`)) el.replaceWith(card(next));
+    if (await run(save, async () => { next = await ask({ a: "assign", s: s.code, list: read(), minutes: +minutes.value }); }, `Sent to ${s.name}.`)) el.replaceWith(card(next));
   };
   give.onclick = async () => {
     if (!give.dataset.sure) { give.dataset.sure = "1"; give.textContent = "Tap again to confirm"; setTimeout(() => { delete give.dataset.sure; give.textContent = "Prize given"; }, 4000); return; }
@@ -86,8 +104,9 @@ async function refresh() {
   const list = out.students.sort((a, b) => b.prize - a.prize || a.name.localeCompare(b.name));
   const won = list.filter(s => s.prize).length;
   $("list").replaceChildren(...list.map(card));
+  const today = list.filter(s => s.doneToday).length;
   $("summary").textContent = !list.length ? "No students yet. Add your first one below."
-    : won ? `${won} of ${list.length} students earned a prize.` : `${list.length} student${list.length > 1 ? "s" : ""}. No prizes waiting.`;
+    : won ? `${won} of ${list.length} students earned a prize. ${today} finished practicing today.` : `${list.length} student${list.length > 1 ? "s" : ""}. No prizes waiting. ${today} finished practicing today.`;
   if (!$("newpiece").options.length) fill($("newpiece"), "opening:right");
   $("signin").hidden = true;
   $("board").hidden = $("tools").hidden = false;
@@ -102,23 +121,33 @@ function showSignIn() {
 
 $("signin").onsubmit = async e => {
   e.preventDefault();
-  login = { key: $("key").value.trim() };
-  note("Signing in...");
-  if (await run(e.submitter || $("signin").querySelector("button"), refresh)) { remember(login, $("remember").checked); $("key").value = ""; note(""); }
+  note("Checking...");
+  const ok = await run($("signin").querySelector("button"), async () => {
+    try { login = { key: (await askCloud({ a: "unlock", pass: $("pass").value })).key }; }
+    catch (err) { throw err.refused ? err : new Error("Can't reach your sheet. Check the internet."); }
+    finally { $("pass").value = ""; }
+    await refresh();
+  });
+  if (ok) { stays = $("remember").checked; remember(login, stays); note(""); }
 };
 $("add").onsubmit = async e => {
   e.preventDefault();
   const name = $("newname").value.trim();
   if (await run($("add").querySelector("button"), async () => {
-    await ask({ a: "assign", name, piece: $("newpiece").value, bpm: +$("newbpm").value });
+    await ask({ a: "assign", name, list: [{ piece: $("newpiece").value, bpm: +$("newbpm").value }] });
     $("newname").value = "";
     await refresh();
   }, `${name} is added. Copy their one-time link and send it to them.`)) $("newname").focus();
 };
 $("refresh").onclick = () => run($("refresh"), refresh, "Up to date.");
-$("leave").onclick = () => { forget(); showSignIn(); note("Signed out."); };
+const lockPage = () => { forget(); showSignIn(); note("Locked."); };
+$("leave").onclick = lockPage;
+let used = Date.now(), stays = false;
+for (const what of ["pointerdown", "keydown"]) addEventListener(what, () => { used = Date.now(); });
+setInterval(() => { if (login && !stays && Date.now() - used > LOCK_AFTER) lockPage(); }, 20000);
 
 login = CLOUD_OK ? remembered() : null;
+try { stays = !!localStorage.getItem(KEEP); } catch {}
 if (!CLOUD_OK) note("Paste your sheet's address into js/config.js first. See SETUP.md, Part 2.", "bad");
 else if (login) { note("Loading..."); refresh().then(() => note("")).catch(err => { showSignIn(); note(err.message, "bad"); }); }
 else showSignIn();

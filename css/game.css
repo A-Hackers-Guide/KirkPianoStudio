@@ -79,3 +79,15 @@ td.s { color: var(--gold); white-space: nowrap; }
 .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .btn:hover { background: #2b3152; }
 .btn[hidden] { display: none; }
+.steps { list-style: none; counter-reset: s; margin: 14px 0; padding: 0; }
+.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s); position: absolute; left: 4px; top: 11px; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: #2b3152; font-weight: 700; font-size: 14px; }
+.steps li.now::before { background: var(--gold); color: #14161f; }
+.steps li.done::before { content: "✓"; background: var(--green); color: #14161f; }
+.steps li.later { opacity: .6; }
+.steps small { display: block; color: var(--dim); font-size: 13.5px; }
+.grow { font-size: 19px; font-weight: 700; color: var(--green); }
+.plus { color: var(--gold); font-weight: 700; white-space: nowrap; }
+input:disabled { opacity: .4; cursor: default; }
+button.big { font-size: 18px; padding: 9px 26px; }
+.ok { color: var(--green); }

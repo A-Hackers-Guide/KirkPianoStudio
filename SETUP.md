@@ -30,22 +30,33 @@ Do this signed in to the **teacher's** Google account.
    - Who has access: **Anyone**
 4. Click Deploy and approve the permissions. Google may warn that the app isn't verified, because you just made it yourself. Check that it shows your own account before you continue.
 5. Copy the **Web app URL**. Paste it between the quotes in `js/config.js`, then commit and push.
-6. Reload the sheet. A **Piano Game** menu appears. Choose **1. Set up** and paste the game's address from Part 1.
+6. Reload the sheet. A **Piano Game** menu appears. Choose **1. Set up**, paste the game's address from Part 1, then choose a teacher passcode.
 
 "Anyone" lets the game send results without students having Google accounts. It doesn't let anyone open the sheet.
 
-## Part 3: The teacher page
+## Part 3: Assign practice
 
-1. In the sheet, choose **Piano Game > Show the teacher key** and copy it.
-2. Open `teacher.html` on the game's site and sign in with the key. Anyone with the key can see and change students, so keep it private.
-3. Add each student with a first name or nickname, a piece and a tempo.
-4. Copy their one-time link and send it to their family. It looks like `.../login/#student.423-K7QM`.
+Use either one. They show the same students.
 
-A code stops working once the student joins, or after 14 days. If a student gets a new computer, make them a new link. They keep all their progress.
+**The teacher page.** Open `teacher.html` on the game's site and type your passcode. It locks itself after 15 minutes of not being used. Eight wrong tries lock it for 15 minutes.
+
+**Cadenza on the iPhone.** Open the **Practice** tab, paste the Web app URL from Part 2, type the passcode, and tap Connect. Students are matched by the name shown in Cadenza.
+
+1. Add a student with a first name or nickname only.
+2. Pick up to six pieces, a tempo for each, and how many minutes a day.
+3. Copy their one-time link and send it to their family. It looks like `.../login/#student.423-K7QM`.
+
+A code stops working once the student joins, or after 14 days. If a student gets a new computer, make them a new link. They keep their practice days and prizes. Lesson stars stay on the old computer.
+
+To change the passcode, choose **Piano Game > Change the teacher passcode** in the sheet. Then unlock the teacher page and connect Cadenza again.
+
+## What a student does
+
+They open the game and press **Play**. It goes through everything assigned in one sitting, one step after another, until the steps and the minutes are both done. A step that's still too hard after several tries is saved for tomorrow, so nobody gets stuck. They can pause any time and keep their place.
 
 ## The prize rule
 
-A student earns a prize with **5 practice days in the last 7**, plus **80% or better 3 times in a row** at the assigned tempo or faster. A run counts as practice if at least 30% of the notes were hit. The prize stays marked until the teacher marks it given.
+A student earns a prize with **5 practice days in the last 7**, plus **80% or better 3 times in a row** on every assigned piece, at the assigned tempo or faster. A run counts as practice if at least 30% of the notes were hit. Runs where the song waits for the student count as practice days, but not towards the 3 in a row. The prize stays marked until the teacher marks it given.
 
 To change the numbers, edit the top of `Code.gs` in Apps Script. Then choose **Deploy > Manage deployments**, click the pencil, and pick **New version**. A brand new deployment would get a different address and disconnect the game.
 

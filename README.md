@@ -6,7 +6,10 @@ A piano practice game for the browser. Notes fall, you play them on a real piano
 - Scrolling sheet music, a metronome, and any tempo from 1 to 140 BPM
 - Works with a USB keyboard, or by listening through the microphone
 - Students join with a one-time code, pick a nickname, icon and note color, and get their assigned piece
-- A teacher page shows who practiced and who earned a prize
+- One Play button runs the whole day: it teaches, slows down for tricky spots, and stops when today's practice is done
+- Match my tempo: the song waits for you and follows your speed
+- Scores compare you with your own last few tries
+- A passcode-locked teacher page, or the Cadenza app, to assign pieces and see who practiced
 
 ## Play
 
@@ -20,6 +23,7 @@ Open the site in Chrome or Edge to use a USB keyboard. Safari and iPads can use 
 | `login/` | Where students use their one-time code |
 | `teacher.html` | Assign pieces and see prizes |
 | `js/songs.js` | The notes and the lessons |
+| `js/plan.js`, `js/coach.js` | The daily plan, and the coach that runs it |
 | `js/config.js` | The one setting to fill in |
 | `js/`, `css/`, `fonts/` | The rest of the game |
 | `tests/` | Automatic tests. Run them with `npm test` |

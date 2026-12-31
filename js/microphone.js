@@ -42,7 +42,7 @@ function stopMic() {
   mic.stream.getTracks().forEach(t => t.stop());
   mic.src.disconnect();
   mic = null;
-  if (game) stop();
+  if (game || coach.on) stop();
   updateInput();
 }
 
@@ -77,7 +77,8 @@ function listen(now) {
   if (loud) mic.shown = "Heard " + nameOf(loud);
   if (!game) return;
   const hear = p => { mic.heard[p] = now; press(p, now - MIC_LAG); };
-  for (const n of game.notes) {
+  if (game.follow) followGroup().forEach(n => { if (game && all[n.pitch].on && now - (mic.heard[n.pitch] ?? -1e9) > 130) hear(n.pitch); });
+  else for (const n of game.notes) {
     if (n.time > t + game.win) break;
     if (!n.result && Math.abs(t - n.time) <= game.win && all[n.pitch].on && now - (mic.heard[n.pitch] ?? -1e9) > 130) hear(n.pitch);
   }

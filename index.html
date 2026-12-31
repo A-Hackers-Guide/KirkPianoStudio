@@ -11,10 +11,11 @@
 <body>
 <header>
   <h1>Für Elise</h1>
-  <button id="connect" class="main">Connect keyboard</button>
+  <button id="today" class="main big">Play</button>
+  <button id="connect">Connect keyboard</button>
   <button id="mic">Use microphone</button>
   <label>Lesson <select id="lesson"></select></label>
-  <button id="play" disabled>Play</button>
+  <button id="play" disabled>Play this lesson</button>
   <button id="stop" disabled>Stop</button>
   <button id="lessons">All lessons</button>
   <button id="progress">My progress</button>
@@ -26,6 +27,7 @@
   <div class="slide"><label for="sheet">Sheet music</label>
     <input type="range" id="sheet" min="0" max="100" step="1" value="30"><output id="sheettext" for="sheet"></output></div>
   <label><input type="checkbox" id="metro" checked> Metronome</label>
+  <label><input type="checkbox" id="follow"> Match my tempo</label>
   <label><input type="checkbox" id="creep"> Speed up as I hit notes</label>
   <label><input type="checkbox" id="music" checked> Finish music</label>
 </div>
@@ -43,6 +45,8 @@
 <script src="js/basics.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/game.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/follow.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/effects.js"></script>
 <script src="js/microphone.js"></script>
@@ -51,6 +55,7 @@
 <script src="js/keyboard.js"></script>
 <script src="js/sheet-music.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/coach.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

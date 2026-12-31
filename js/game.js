@@ -28,13 +28,17 @@ const barLength = bar => bar[0].split(" ").reduce((sum, tok) => sum + +(tok.spli
 function speedChanged() {
   showSpeed();
   if (!game) return;
-  const now = performance.now(), t = now - game.t0, unit = unitNow();
+  const unit = unitNow();
+  retime(unit);
+  game.setup.bpm = Math.min(game.setup.bpm, bpmNow());         // the slowest tempo used is what gets saved
+}
+function retime(unit) {
+  const now = performance.now(), t = now - game.t0;
   if (t > LEAD) game.t0 = now - LEAD - (t - LEAD) * unit / game.unit;
   game.unit = unit;
   game.win = windowFor(unit);
   game.notes.forEach(n => { n.time = LEAD + n.beat * unit; });
   game.end = endOf(game.notes, unit);
-  game.setup.bpm = Math.min(game.setup.bpm, bpmNow());         // the slowest tempo used is what gets saved
   game.lastClick = Math.ceil((performance.now() - game.t0 - LEAD) / (unit * 2)) - 1;
 }
 const endOf = (notes, unit) => Math.max(...notes.map(n => n.time + n.dur * unit)) + 600;
@@ -53,7 +57,7 @@ function start() {
   const unit = unitNow();
   const notes = buildSong(MODES[current]);
   notes.forEach(n => { n.time = LEAD + n.beat * unit; });
-  game = { notes, unit, win: windowFor(unit), t0: performance.now(), wrong: 0, combo: 0, best: 0,
+  game = { notes, unit, win: windowFor(unit), t0: performance.now(), began: performance.now(), wrong: 0, combo: 0, best: 0,
            msg: "", msgAt: 0, setup: { part: MODES[current].id, hands: MODES[current].hands, bpm: bpmNow() },
            end: endOf(notes, unit) };
   keepAwake(true);
@@ -62,7 +66,8 @@ function start() {
   for (const bar of MODES[current].bars) { if (barLength(bar) === 6) game.bars.push(at); at += barLength(bar); }
   game.beats = at;
   game.byKey = Object.fromEntries(notes.map(n => [n.hand + "-" + n.beat, n]));
-  Object.assign(game, { hits: [], lastClick: -Infinity, comboAt: 0 });
+  Object.assign(game, { follow: $("follow").checked, trouble: [], hits: [], lastClick: -Infinity, comboAt: 0 });
+  if (game.follow) game.t0 -= LEAD - 1500;             // no long countdown, because the song waits anyway
   bits = [];
   getAudio();
   $("panel").hidden = true;
@@ -70,8 +75,10 @@ function start() {
 }
 
 function lock(on) {
-  ["lesson", "lessons", "progress", "mic"].forEach(id => { $(id).disabled = on; });
-  $("play").disabled = on || !connected;
+  ["lesson", "lessons", "progress", "today", "follow"].forEach(id => { $(id).disabled = on || coach.on; });
+  $("mic").disabled = on;
+  $("speed").disabled = $("creep").disabled = coach.on;
+  $("play").disabled = on || !connected || coach.on;
   $("stop").disabled = !on;
   showStudent();
 }
@@ -80,6 +87,7 @@ function say(text, color, pitch) { game.msg = text; game.msgPitch = pitch; game.
 
 function press(pitch, stamp) {
   if (!game) return;
+  if (game.follow) return followPress(pitch, stamp);
   const t = stamp - game.t0;
   if (t < LEAD - Math.max(800, game.win)) return;                          // noodling during the countdown is free
   let hit = null;
@@ -88,17 +96,31 @@ function press(pitch, stamp) {
     const off = Math.abs(t - n.time);
     if (off <= game.win && (!hit || off < Math.abs(t - hit.time))) hit = n;
   }
-  if (!hit) { game.wrong++; game.combo = 0; flash[pitch] = performance.now(); say("Oops", "#ff6b6b", pitch); return; }
+  if (!hit) return wrongKey(pitch);
   hit.off = t - hit.time;
-  hit.result = Math.abs(hit.off) <= game.win * 0.45 ? "perfect" : "good";
-  game.combo++;
-  game.comboAt = performance.now();
-  game.hits.push({ pitch, perfect: hit.result === "perfect" });
-  game.best = Math.max(game.best, game.combo);
-  if (hit.result === "perfect") say("Perfect!", "#35d07f", pitch);
-  else say(hit.off < 0 ? "Good, a bit early" : "Good, a bit late", "#ffc145", pitch);
+  if (Math.abs(hit.off) <= game.win * 0.45) goodKey(hit, "perfect", "Perfect!");
+  else goodKey(hit, "good", hit.off < 0 ? "Good, a bit early" : "Good, a bit late");
   if ($("creep").checked) { $("speed").value = +$("speed").value + 5; speedChanged(); }
 }
+function wrongKey(pitch) {
+  game.wrong++;
+  game.combo = 0;
+  const next = game.notes.find(n => !n.result);
+  if (next) game.trouble.push(next.beat);
+  flash[pitch] = performance.now();
+  say("Oops", "#ff6b6b", pitch);
+}
+function goodKey(hit, result, words) {
+  hit.result = result;
+  game.combo++;
+  game.comboAt = performance.now();
+  game.hits.push({ pitch: hit.pitch, perfect: result === "perfect" });
+  game.best = Math.max(game.best, game.combo);
+  say(words, result === "perfect" ? "#35d07f" : "#ffc145", hit.pitch);
+}
+
+const bigStars = (n, wait) => [0, 1, 2].map(i => i < n
+  ? `<span class="won" style="animation-delay:${wait + i * .3}s">★</span>` : `<span class="off">☆</span>`).join("");
 
 function finish() {
   const g = game, total = g.notes.length;
@@ -107,6 +129,8 @@ function finish() {
   const points = perfect + good * 0.7 - g.wrong * 0.25;
   const pct = Math.max(0, Math.round(100 * points / total));
   const run = { when: Date.now(), ...g.setup, pct, stars: starsFor(pct) };
+  if (g.follow) { run.follow = true; run.bpm = playedBpm(g); }
+  const grow = growth(run, load()), trouble = [...g.trouble, ...g.notes.filter(n => n.result === "miss").map(n => n.beat)];
   const before = load().filter(r => sameSetup(r, run)).map(r => r.pct);
   const nextUp = current + 1, isLesson = current < LESSONS.length, hasNext = nextUp < LESSONS.length;
   const wasOpen = hasNext && isOpen(nextUp);
@@ -123,21 +147,22 @@ function finish() {
   const old = before.length ? Math.max(...before) : null;
   const compare = old === null ? "First time at this tempo!" : pct > old ? `New best! Your old best at this tempo or faster was ${old}%.` : `Your best at this tempo or faster is ${old}%.`;
   const next = STAR_AT.find(s => pct < s);
-  if ($("music").checked && getAudio()) finishMusic(audio, run.stars);
+  if ($("music").checked && getAudio()) finishMusic(audio, coach.on ? grow.stars : run.stars);
   logRun(run, Math.round(100 * (perfect + good) / total));
-  confetti(run.stars);
+  confetti(coach.on ? grow.stars : run.stars);
+  if (coach.on) return coachAfter(run, grow, trouble, performance.now() - g.began);
   $("card").innerHTML = `<div class="result">
-    <div class="stars" role="img" aria-label="${run.stars} out of 3 stars">${[0, 1, 2].map(i => i < run.stars
-      ? `<span class="won" style="animation-delay:${1 + i * .3}s">★</span>` : `<span class="off">☆</span>`).join("")}</div>
+    <div class="stars" role="img" aria-label="${run.stars} out of 3 stars">${bigStars(run.stars, 1)}</div>
     <div class="score"><span id="count">${pct}</span>%</div>
-    <p>${compare}</p>
+    <p class="grow">${grow.text} <span class="plus">+${grow.points} progress</span></p>
+    <p>${g.follow ? `You played at ${run.bpm} BPM.` : compare}</p>
     <div class="counts"><div><b>${perfect}</b>Perfect</div><div><b>${good}</b>Good</div><div><b>${missed}</b>Missed</div>
       <div><b>${g.wrong}</b>Wrong keys</div><div><b>${g.best}</b>Best streak</div></div>
     ${worst ? `<p>Notes to practice: ${worst}</p>` : ""}
     ${next ? `<p class="muted">Get ${next}% for ${run.stars + 1} star${run.stars ? "s" : ""}.</p>` : ""}
     ${saved ? "" : `<p>This browser wouldn't save the score.</p>`}
     ${nowOpen && !wasOpen ? `<p><b>Unlocked: ${titleOf(nextUp)}</b></p>` : ""}
-    ${isLesson && hasNext && !nowOpen ? `<p>Get ${UNLOCK} stars to unlock the next lesson. Try sliding the tempo down.</p>` : ""}
+    ${isLesson && hasNext && !nowOpen ? g.follow ? `<p>Now turn off Match my tempo and get ${UNLOCK} stars to unlock the next lesson.</p>` : `<p>Get ${UNLOCK} stars to unlock the next lesson. Try sliding the tempo down.</p>` : ""}
     ${isLesson && !hasNext && run.stars >= UNLOCK ? `<p><b>You finished every lesson!</b></p>` : ""}
     <div class="row">${nowOpen ? `<button id="next">Next lesson</button>` : ""}
     <button id="again">Play again</button><button id="map">All lessons</button></div></div>`;

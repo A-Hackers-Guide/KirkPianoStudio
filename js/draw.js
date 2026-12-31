@@ -25,6 +25,7 @@ function draw() {
   for (let n = lo; n <= hi; n++) pos[n] = isBlack(n) ? { x: i * kw - kw * 0.31, w: kw * 0.62 } : { x: i++ * kw, w: kw };
   const keyH = Math.min(150, H * 0.26), line = H - keyH, mid = n => pos[n].x + pos[n].w / 2;
   const show = +$("sheet").value, top = show ? line * (.18 + .82 * show / 100) : 0;       // sheet music takes the space above this
+  if (game?.follow) holdForPlayer(now);
   const t = game ? now - game.t0 : 0, beat = game ? (t - LEAD) / game.unit : 0;
   if (game) runMetronome(t);
   if (mic) listen(now);
@@ -49,7 +50,7 @@ function draw() {
     }
     ctx.textAlign = "center";
     for (const n of game.notes) {
-      if (!n.result && t > n.time + game.win) { n.result = "miss"; game.combo = 0; say("Missed " + nameOf(n.pitch), "#ff6b6b", n.pitch); }
+      if (!game.follow && !n.result && t > n.time + game.win) { n.result = "miss"; game.combo = 0; say("Missed " + nameOf(n.pitch), "#ff6b6b", n.pitch); }
       const bottom = line - (n.time - t) * speed, h = Math.max(24, n.dur * game.unit * speed - 4), p = pos[n.pitch];
       if (bottom < top || bottom - h > line) continue;
       const near = Math.max(0, 1 - Math.abs(n.time - t) / 900);

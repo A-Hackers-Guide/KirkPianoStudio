@@ -14,18 +14,17 @@
   <h1>Piano Game</h1>
   <span id="tools" hidden>
     <button id="refresh">Refresh</button>
-    <button id="leave">Sign out</button>
+    <button id="leave">Lock</button>
   </span>
 </header>
 <div id="note" role="status"></div>
 <main>
   <form id="signin" class="card" hidden>
-    <h2>Teacher sign in</h2>
-    <p class="muted">In your Google Sheet, choose Piano Game, then Show the teacher key. Copy the key here.</p>
-    <label for="key">Key</label>
-    <input id="key" type="password" required autocomplete="off">
-    <label class="tick"><input id="remember" type="checkbox"> Remember me on this device</label>
-    <button class="main">Sign in</button>
+    <h2>Teachers only</h2>
+    <label for="pass">Passcode</label>
+    <input id="pass" type="password" required autocomplete="current-password">
+    <label class="tick"><input id="remember" type="checkbox"> Keep this device unlocked</label>
+    <button class="main">Unlock</button>
   </form>
   <section id="board" hidden>
     <p id="summary"></p>
@@ -39,16 +38,20 @@
     </form>
   </section>
 </main>
+<template id="job">
+  <li><select aria-label="Piece"></select><input type="number" min="1" max="140" required aria-label="Tempo in BPM"><span>BPM</span><span class="state"></span><button class="gone" aria-label="Remove this piece">✕</button></li>
+</template>
 <template id="row">
   <article class="student">
     <div class="who"><h2></h2><p class="prize" hidden>★ Earned a prize</p></div>
     <p class="join muted"></p>
     <p class="days"></p>
-    <p class="inrow"></p>
+    <p class="last"></p>
     <div class="assign">
-      <label>Piece <select></select></label>
-      <label>Tempo <input type="number" min="1" max="140" required> BPM</label>
-      <button class="save" disabled>Assign</button>
+      <ul class="jobs"></ul>
+      <button class="more">Add a piece</button>
+      <label>Minutes a day <input class="minutes" type="number" min="5" max="60" required></label>
+      <button class="save main" disabled>Send to student</button>
     </div>
     <p class="mic muted" hidden></p>
     <div class="row"><button class="copy"></button><button class="give" hidden>Prize given</button></div>
