@@ -1,0 +1,11 @@
+{
+  "name": "piano-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A piano practice game for the browser",
+  "scripts": {
+    "start": "npx --yes http-server@14.1.1 . -c-1",
+    "check": "for f in js/*.js tests/*.js; do node --check $f || exit 1; done",
+    "test": "npm run check && node --test tests/*.test.js"
+  }
+}

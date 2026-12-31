@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Piano Game: Join</title>
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/teacher.css">
+<link rel="stylesheet" href="../css/login.css">
+</head>
+<body class="teacher">
+<header><h1>Piano Game</h1></header>
+<div id="note" role="status"></div>
+<main>
+  <form id="codeform" class="card">
+    <h2>Enter your code</h2>
+    <p class="muted">Your teacher gives you this. It works one time.</p>
+    <label for="code">Student code</label>
+    <input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="student.423-K7QM">
+    <button class="main">Next</button>
+  </form>
+  <form id="lookform" class="card" hidden>
+    <h2>Make it yours</h2>
+    <label for="nick">Nickname</label>
+    <input id="nick" required maxlength="20" autocomplete="off">
+    <p class="muted">A first name or nickname only. Don't use your full name.</p>
+    <fieldset id="icons"><legend>Pick an icon</legend></fieldset>
+    <fieldset id="colors"><legend>Pick your note color</legend></fieldset>
+    <button class="main">Let's play</button>
+  </form>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/profile.js"></script>
+<script src="../js/login.js"></script>
+</body>
+</html>

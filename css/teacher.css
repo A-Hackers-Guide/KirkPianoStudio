@@ -1,0 +1,25 @@
+body.teacher { height: auto; min-height: 100vh; }
+.teacher header { justify-content: space-between; padding-bottom: 12px; }
+.teacher main { width: min(1100px, 100%); margin: 0 auto; padding: 24px 20px 60px; }
+.teacher h2 { margin: 0; font-size: 20px; }
+.teacher input:not([type=checkbox]) { font: inherit; color: var(--ink); background: #20253d; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+.teacher input[type=number] { width: 76px; }
+#signin label { margin-top: 12px; }
+#signin input:not([type=checkbox]) { width: 100%; }
+#signin button { margin-top: 16px; }
+#note { padding: 7px 20px; background: #20253d; }
+#note:empty { display: none; }
+#note.bad { background: #5c2328; }
+#note.good { background: #123d29; }
+[hidden] { display: none !important; }
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; margin: 16px 0 28px; }
+.student { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.student.won { border-color: var(--gold); }
+.student p { margin: 8px 0; }
+.who { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; }
+.who h2 { overflow-wrap: anywhere; }
+.who p { margin: 0; }
+.assign { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.assign select { max-width: 220px; }
+#add { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+#add h2 { width: 100%; }

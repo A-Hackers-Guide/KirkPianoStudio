@@ -1,0 +1,11 @@
+main .card label { margin-top: 12px; }
+main .card > input { width: 100%; font-size: 18px; }
+#code { letter-spacing: 1px; }
+main .card > button { margin-top: 18px; width: 100%; padding: 12px; font-size: 17px; }
+fieldset { border: 0; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+legend { padding: 0 0 8px; color: var(--dim); }
+fieldset label { margin: 0 !important; cursor: pointer; }
+fieldset input { position: absolute; opacity: 0; }
+fieldset span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: #20253d; font-size: 26px; transition: transform .12s; }
+fieldset input:checked + span { border-color: #fff; transform: scale(1.1); }
+fieldset input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 3px; }

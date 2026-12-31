@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Piano Game: Teacher</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/teacher.css">
+</head>
+<body class="teacher">
+<header>
+  <h1>Piano Game</h1>
+  <span id="tools" hidden>
+    <button id="refresh">Refresh</button>
+    <button id="leave">Sign out</button>
+  </span>
+</header>
+<div id="note" role="status"></div>
+<main>
+  <form id="signin" class="card" hidden>
+    <h2>Teacher sign in</h2>
+    <p class="muted">In your Google Sheet, choose Piano Game, then Show the teacher key. Copy the key here.</p>
+    <label for="key">Key</label>
+    <input id="key" type="password" required autocomplete="off">
+    <label class="tick"><input id="remember" type="checkbox"> Remember me on this device</label>
+    <button class="main">Sign in</button>
+  </form>
+  <section id="board" hidden>
+    <p id="summary"></p>
+    <div id="list"></div>
+    <form id="add">
+      <h2>Add a student</h2>
+      <label>Name <input id="newname" required maxlength="40" placeholder="First name or nickname"></label>
+      <label>Piece <select id="newpiece"></select></label>
+      <label>Tempo <input id="newbpm" type="number" min="1" max="140" value="60" required> BPM</label>
+      <button class="main">Add student</button>
+    </form>
+  </section>
+</main>
+<template id="row">
+  <article class="student">
+    <div class="who"><h2></h2><p class="prize" hidden>★ Earned a prize</p></div>
+    <p class="join muted"></p>
+    <p class="days"></p>
+    <p class="inrow"></p>
+    <div class="assign">
+      <label>Piece <select></select></label>
+      <label>Tempo <input type="number" min="1" max="140" required> BPM</label>
+      <button class="save" disabled>Assign</button>
+    </div>
+    <p class="mic muted" hidden></p>
+    <div class="row"><button class="copy"></button><button class="give" hidden>Prize given</button></div>
+  </article>
+</template>
+<script src="js/config.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>

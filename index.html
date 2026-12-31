@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Für Elise Piano Game</title>
+<link rel="stylesheet" href="css/game.css">
+<meta name="description" content="Learn piano with falling notes, sheet music and stars.">
+<meta name="referrer" content="no-referrer">
+</head>
+<body>
+<header>
+  <h1>Für Elise</h1>
+  <button id="connect" class="main">Connect keyboard</button>
+  <button id="mic">Use microphone</button>
+  <label>Lesson <select id="lesson"></select></label>
+  <button id="play" disabled>Play</button>
+  <button id="stop" disabled>Stop</button>
+  <button id="lessons">All lessons</button>
+  <button id="progress">My progress</button>
+  <a id="join" class="btn" href="login/" hidden>I have a student code</a>
+</header>
+<div id="controls">
+  <div class="slide long"><label for="speed">Tempo</label>
+    <input type="range" id="speed" min="0" max="1000" step="1" value="829"><output id="speedtext" for="speed"></output></div>
+  <div class="slide"><label for="sheet">Sheet music</label>
+    <input type="range" id="sheet" min="0" max="100" step="1" value="30"><output id="sheettext" for="sheet"></output></div>
+  <label><input type="checkbox" id="metro" checked> Metronome</label>
+  <label><input type="checkbox" id="creep"> Speed up as I hit notes</label>
+  <label><input type="checkbox" id="music" checked> Finish music</label>
+</div>
+<div id="student" hidden></div>
+<div id="status" role="status">Plug in a keyboard and click Connect keyboard. No cable? Click Use microphone.</div>
+<div id="stage"><canvas id="c"></canvas><canvas id="fx"></canvas><div id="panel"><div class="card" id="card"></div></div></div>
+
+<script src="js/config.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/basics.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/game.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/microphone.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/sheet-music.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
