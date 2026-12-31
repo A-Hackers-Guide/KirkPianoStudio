@@ -36,6 +36,13 @@ output { font-weight: 600; color: var(--gold); font-variant-numeric: tabular-num
 #status { padding: 5px 20px; background: #20253d; font-size: 14px; }
 #status.good { background: #123d29; }
 #status.bad { background: #5c2328; }
+#micbar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 20px; background: #171b30; font-size: 14px; color: var(--dim); }
+#micbar[hidden], #micwhich[hidden] { display: none; }
+#level { flex: 0 1 220px; min-width: 110px; height: 10px; border-radius: 5px; background: #2b3152; overflow: hidden; }
+#level i { display: block; height: 100%; width: 100%; background: var(--green); transform: scaleX(0); transform-origin: left; }
+#heard { color: var(--ink); }
+#heard.bad { color: #ffb3a8; }
+#micwhich { margin-left: auto; }
 #stage { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #fx { pointer-events: none; z-index: 3; }

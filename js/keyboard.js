@@ -3,6 +3,7 @@ let midi = null, midiNames = "", connected = false;
 const held = new Set(), flash = {}, lastPress = {};
 
 function onMessage(e) {
+  if (mic) return;                                     // the microphone is in charge, so nothing counts twice
   const [status, note, velocity] = e.data, type = status & 0xf0;
   if (type === 0x90 && velocity > 0) {
     // Some keyboards send every key press twice. Only count the first one.
@@ -19,7 +20,6 @@ function refresh() {
   const inputs = [...midi.inputs.values()].filter(i => i.state === "connected");
   inputs.forEach(i => { i.onmidimessage = onMessage; });
   midiNames = inputs.map(i => i.name).join(", ");
-  if (inputs.length && mic) stopMic();
   if (!inputs.length) { held.clear(); if (game && !mic) stop(); }
   updateInput();
 }
@@ -27,15 +27,17 @@ function updateInput() {
   connected = !!midiNames || !!mic;
   $("mic").textContent = mic ? "Stop microphone" : "Use microphone";
   $("mic").className = mic ? "on" : navigator.requestMIDIAccess ? "" : "main";
-  if (mic) setStatus("Listening. Put this close to the piano and keep the room quiet.", "good");
+  $("micbar").hidden = !mic;
+  if (mic) setStatus("Microphone is on. Play a note and check that the bar below moves.", "good");
   else if (midiNames) setStatus("Connected: " + midiNames, "good");
   else setStatus(midi ? "No keyboard found. Check the cable and that it's turned on, or click Use microphone." : "Click Connect keyboard or Use microphone.", midi ? "bad" : "");
   if (!game) lock(false);
 }
-$("mic").onclick = useMic;
+$("mic").onclick = () => useMic();
+$("micpick").onchange = async e => { const id = e.target.value; stopMic(); await useMic(id); };
 $("connect").onclick = async () => {
   if (!navigator.requestMIDIAccess) return setStatus("Open this file in Chrome or Edge. This browser can't talk to keyboards. Or click Use microphone.", "bad");
-  try { midi = await navigator.requestMIDIAccess(); midi.onstatechange = refresh; refresh(); }
+  try { midi = await navigator.requestMIDIAccess(); midi.onstatechange = refresh; if (mic) stopMic(); refresh(); }
   catch (err) { setStatus("Couldn't connect: " + err.message, "bad"); }
 };
 

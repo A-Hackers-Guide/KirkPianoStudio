@@ -27,7 +27,7 @@ function draw() {
   const show = +$("sheet").value, top = show ? line * (.18 + .82 * show / 100) : 0;       // sheet music takes the space above this
   const t = game ? now - game.t0 : 0, beat = game ? (t - LEAD) / game.unit : 0;
   if (game) runMetronome(t);
-  listen(now);
+  if (mic) listen(now);
 
   // backdrop: stage light that pulses with the beat, and faint lanes
   const pulse = game && !calm && beat > -8 ? (1 - ((beat % 2 + 2) % 2) / 2) ** 2 : 0;

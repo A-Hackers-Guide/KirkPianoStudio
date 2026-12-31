@@ -4,20 +4,38 @@ let mic = null;                                        // { stream, low, high } 
 const MIC_LAG = 85;                                    // ms between playing a note and hearing it clearly in the numbers
 const inputMode = () => mic ? "mic" : "keyboard";
 
-async function useMic() {
+async function useMic(device) {
   const media = navigator.mediaDevices?.getUserMedia;
   if (!media) return setStatus("This browser can't use the microphone here. Open the game from its https:// link.", "bad");
   if (mic) return stopMic();
+  const ac = getAudio();                               // started here, while the click still counts
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const ac = getAudio(), src = ac.createMediaStreamSource(stream);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(device ? { deviceId: { exact: device } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (ac.state !== "running") await ac.resume();
+    const src = ac.createMediaStreamSource(stream);
     const make = size => { const a = ac.createAnalyser(); a.fftSize = size; a.smoothingTimeConstant = 0; a.minDecibels = -120; src.connect(a); return { a, db: new Float32Array(size / 2), hz: ac.sampleRate / size }; };
-    mic = { stream, src, high: make(4096), low: make(8192), past: {}, heard: {}, guess: null };
+    mic = { stream, src, high: make(4096), low: make(8192), past: {}, heard: {}, floor: {}, guess: null, wave: new Float32Array(2048), since: performance.now(), lastSound: 0, shown: "" };
     stream.getTracks()[0].onended = stopMic;
     updateInput();
+    listMics(stream.getTracks()[0].getSettings().deviceId);
   } catch (err) {
-    setStatus(err.name === "NotAllowedError" ? "The microphone is blocked. Allow it for this page, then try again." : "No microphone found: " + err.message, "bad");
+    setStatus(err.name === "NotAllowedError" ? "The microphone is blocked. Click the icon beside the web address and allow it. On a Mac, also turn on your browser in System Settings, Privacy & Security, Microphone." : "No microphone found: " + err.message, "bad");
   }
+}
+// Some keyboards and hubs show up as a microphone too, so let people pick the right one
+async function listMics(using) {
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput" && d.deviceId);
+  $("micpick").replaceChildren(...all.map((d, i) => new Option(d.label || "Microphone " + (i + 1), d.deviceId, false, d.deviceId === using)));
+  $("micwhich").hidden = all.length < 2;
+}
+function showLevel(now) {
+  mic.high.a.getFloatTimeDomainData(mic.wave);
+  const loud = Math.max(...mic.wave.map(Math.abs)), db = 20 * Math.log10(loud + 1e-7);
+  if (loud > 0.00005) mic.lastSound = now;             // a working microphone is never perfectly silent
+  $("level").firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (db + 75) / 70))})`;
+  const dead = now - Math.max(mic.since, mic.lastSound) > 2500;
+  const text = dead ? "No sound is coming in. Try another mic, or check that your computer lets this browser use it." : mic.shown || "Play a note";
+  if ($("heard").textContent !== text) { $("heard").textContent = text; $("heard").className = dead ? "bad" : ""; }
 }
 function stopMic() {
   if (!mic) return;
@@ -40,10 +58,10 @@ function strength(p) {
 }
 
 function listen(now) {
-  if (!mic || !game) return;
+  showLevel(now);
   mic.low.a.getFloatFrequencyData(mic.low.db);
   mic.high.a.getFloatFrequencyData(mic.high.db);
-  const t = now - MIC_LAG - game.t0, all = {};
+  const t = game ? now - MIC_LAG - game.t0 : 0, all = {};
   let loud = null;
   for (let p = 36; p <= 84; p++) {
     const s = all[p] = strength(p), past = mic.past[p] ??= [];
@@ -51,9 +69,13 @@ function listen(now) {
     while (past[0][0] < now - 220) past.shift();
     const before = past.filter(x => x[0] < now - 45).map(x => x[1]);
     s.rise = before.length ? s.db - Math.min(...before) : 0;
-    s.on = s.db > -78 && s.peak > 8 && s.rise > 7;
+    // Learn how quiet this room and microphone are, separately for each note
+    if (s.db > -110) { const f = mic.floor[p] ??= s.db; mic.floor[p] = s.db < f ? f + (s.db - f) * .2 : f + .02; }
+    s.on = s.db > Math.max(-104, (mic.floor[p] ?? -104) + 12) && s.peak > 8 && s.rise > 7;
     if (s.on && (!loud || s.db > all[loud].db)) loud = p;
   }
+  if (loud) mic.shown = "Heard " + nameOf(loud);
+  if (!game) return;
   const hear = p => { mic.heard[p] = now; press(p, now - MIC_LAG); };
   for (const n of game.notes) {
     if (n.time > t + game.win) break;
