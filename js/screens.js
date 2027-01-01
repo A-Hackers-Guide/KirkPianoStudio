@@ -14,11 +14,24 @@ const nameRun = r => { const i = MODES.findIndex(m => m.id === r.part && m.hands
 function showProgress() {
   const runs = load().reverse();
   const rows = runs.slice(0, 15).map(r => `<tr><td>${new Date(r.when).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
-    <td>${nameRun(r)}, ${r.bpm} BPM${r.follow ? ", matched to you" : ""}</td><td>${r.pct}%</td><td class="s">${"★".repeat(r.stars) || "–"}</td></tr>`).join("");
+    <td>${nameRun(r)}, ${r.bpm} BPM${r.follow ? ", waiting for you" : ""}</td><td>${r.pct}%</td><td class="s">${"★".repeat(r.stars) || "–"}</td></tr>`).join("");
   $("card").innerHTML = `<h2>My progress</h2>` + (runs.length
     ? `<p>${runs.length} finished run${runs.length > 1 ? "s" : ""}. Best score ${Math.max(...runs.map(r => r.pct))}%.</p>
        <table><tr><th>When</th><th>Setting</th><th>Score</th><th>Stars</th></tr>${rows}</table>`
-    : `<p>No finished runs yet. Play one to the end and it shows up here.</p>`);
+    : `<p>No finished runs yet. Play one to the end and it shows up here.</p>`)
+    + `<div class="row"><button class="main" id="back">Back</button>${runs.length ? `<button id="reset">Start over</button>` : ""}</div><p class="muted" id="resetnote"></p>`;
+  $("back").onclick = showHome;
+  if (runs.length) $("reset").onclick = () => {
+    if (!$("reset").dataset.sure) {
+      $("reset").dataset.sure = "1";
+      $("reset").textContent = "Yes, erase everything";
+      $("resetnote").textContent = `This erases ${student ? "your" : "all"} scores, stars, unlocked lessons and day streaks on this computer. You can't undo it.${student ? " Practice days and prizes your teacher can see will stay." : ""}`;
+      return;
+    }
+    try { localStorage.removeItem(STORE); localStorage.removeItem(DAY); } catch {}
+    current = 0;
+    fillMenu(); showSpeed(); showHome();
+  };
   $("panel").hidden = false;
 }
 

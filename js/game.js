@@ -66,7 +66,7 @@ function start() {
   for (const bar of MODES[current].bars) { if (barLength(bar) === 6) game.bars.push(at); at += barLength(bar); }
   game.beats = at;
   game.byKey = Object.fromEntries(notes.map(n => [n.hand + "-" + n.beat, n]));
-  Object.assign(game, { follow: $("follow").checked, trouble: [], hits: [], lastClick: -Infinity, comboAt: 0 });
+  Object.assign(game, { follow: $("follow").checked, pace: unit, slide: 0, trouble: [], hits: [], lastClick: -Infinity, comboAt: 0 });
   if (game.follow) game.t0 -= LEAD - 1500;             // no long countdown, because the song waits anyway
   bits = [];
   getAudio();
@@ -77,7 +77,7 @@ function start() {
 function lock(on) {
   ["lesson", "lessons", "progress", "today", "follow"].forEach(id => { $(id).disabled = on || coach.on; });
   $("mic").disabled = on;
-  $("speed").disabled = $("creep").disabled = coach.on;
+  ["speed", "slower", "faster"].forEach(id => { $(id).disabled = coach.on; });
   $("play").disabled = on || !connected || coach.on;
   $("stop").disabled = !on;
   showStudent();
@@ -100,10 +100,10 @@ function press(pitch, stamp) {
   hit.off = t - hit.time;
   if (Math.abs(hit.off) <= game.win * 0.45) goodKey(hit, "perfect", "Perfect!");
   else goodKey(hit, "good", hit.off < 0 ? "Good, a bit early" : "Good, a bit late");
-  if ($("creep").checked) { $("speed").value = +$("speed").value + 5; speedChanged(); }
 }
 function wrongKey(pitch) {
   game.wrong++;
+  game.shakeAt = performance.now();
   game.combo = 0;
   const next = game.notes.find(n => !n.result);
   if (next) game.trouble.push(next.beat);
@@ -112,10 +112,12 @@ function wrongKey(pitch) {
 }
 function goodKey(hit, result, words) {
   hit.result = result;
+  hit.at = performance.now();
   game.combo++;
   game.comboAt = performance.now();
   game.hits.push({ pitch: hit.pitch, perfect: result === "perfect" });
   game.best = Math.max(game.best, game.combo);
+  if (game.combo % 10 === 0) game.cheer = { text: game.combo + " in a row!", at: performance.now() };
   say(words, result === "perfect" ? "#35d07f" : "#ffc145", hit.pitch);
 }
 
@@ -129,7 +131,7 @@ function finish() {
   const points = perfect + good * 0.7 - g.wrong * 0.25;
   const pct = Math.max(0, Math.round(100 * points / total));
   const run = { when: Date.now(), ...g.setup, pct, stars: starsFor(pct) };
-  if (g.follow) { run.follow = true; run.bpm = playedBpm(g); }
+  if (g.follow) { run.follow = true; }
   const grow = growth(run, load()), trouble = [...g.trouble, ...g.notes.filter(n => n.result === "miss").map(n => n.beat)];
   const before = load().filter(r => sameSetup(r, run)).map(r => r.pct);
   const nextUp = current + 1, isLesson = current < LESSONS.length, hasNext = nextUp < LESSONS.length;
@@ -155,14 +157,14 @@ function finish() {
     <div class="stars" role="img" aria-label="${run.stars} out of 3 stars">${bigStars(run.stars, 1)}</div>
     <div class="score"><span id="count">${pct}</span>%</div>
     <p class="grow">${grow.text} <span class="plus">+${grow.points} progress</span></p>
-    <p>${g.follow ? `You played at ${run.bpm} BPM.` : compare}</p>
+    <p>${g.follow ? "The song waited for you, so take your time and get the notes right." : compare}</p>
     <div class="counts"><div><b>${perfect}</b>Perfect</div><div><b>${good}</b>Good</div><div><b>${missed}</b>Missed</div>
       <div><b>${g.wrong}</b>Wrong keys</div><div><b>${g.best}</b>Best streak</div></div>
     ${worst ? `<p>Notes to practice: ${worst}</p>` : ""}
     ${next ? `<p class="muted">Get ${next}% for ${run.stars + 1} star${run.stars ? "s" : ""}.</p>` : ""}
     ${saved ? "" : `<p>This browser wouldn't save the score.</p>`}
     ${nowOpen && !wasOpen ? `<p><b>Unlocked: ${titleOf(nextUp)}</b></p>` : ""}
-    ${isLesson && hasNext && !nowOpen ? g.follow ? `<p>Now turn off Match my tempo and get ${UNLOCK} stars to unlock the next lesson.</p>` : `<p>Get ${UNLOCK} stars to unlock the next lesson. Try sliding the tempo down.</p>` : ""}
+    ${isLesson && hasNext && !nowOpen ? g.follow ? `<p>Now turn off Wait for me and get ${UNLOCK} stars to unlock the next lesson.</p>` : `<p>Get ${UNLOCK} stars to unlock the next lesson. Try sliding the tempo down.</p>` : ""}
     ${isLesson && !hasNext && run.stars >= UNLOCK ? `<p><b>You finished every lesson!</b></p>` : ""}
     <div class="row">${nowOpen ? `<button id="next">Next lesson</button>` : ""}
     <button id="again">Play again</button><button id="map">All lessons</button></div></div>`;

@@ -7,7 +7,8 @@ A piano practice game for the browser. Notes fall, you play them on a real piano
 - Works with a USB keyboard, or by listening through the microphone
 - Students join with a one-time code, pick a nickname, icon and note color, and get their assigned piece
 - One Play button runs the whole day: it teaches, slows down for tricky spots, and stops when today's practice is done
-- Match my tempo: the song waits for you and follows your speed
+- Wait for me: the song waits at each note until you play it
+- A steady tempo: it stays where the teacher sets it, and drops by 5 BPM at most once a day if a lesson isn't sinking in
 - Scores compare you with your own last few tries
 - A passcode-locked teacher page, or the Cadenza app, to assign pieces and see who practiced
 

@@ -71,6 +71,14 @@ const PREFS = "piano-game-settings";
 function savePrefs() { try { localStorage.setItem(PREFS, JSON.stringify([$("speed").value, $("sheet").value, $("metro").checked, $("music").checked])); } catch {} }
 try { const v = JSON.parse(localStorage.getItem(PREFS)); if (v) { [$("speed").value, $("sheet").value, $("metro").checked, $("music").checked] = v; } } catch {}
 $("speed").oninput = speedChanged;
+function stepTempo(by) {                               // exactly 1 BPM at a time
+  const want = Math.max(1, Math.min(MAX_BPM, Math.round(bpmNow()) + by));
+  setBpm(want);
+  speedChanged();
+  savePrefs();
+}
+$("slower").onclick = () => stepTempo(-1);
+$("faster").onclick = () => stepTempo(1);
 $("sheet").oninput = showSpeed;
 $("follow").onchange = showSpeed;
 ["speed", "sheet", "metro", "music"].forEach(id => $(id).addEventListener("change", savePrefs));

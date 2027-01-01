@@ -41,7 +41,7 @@ function getSheet() {
   return sheet = { staves, lines, end: start };
 }
 
-function drawSheet(W, H, beat) {
+function drawSheet(W, H, beat, now) {
   const sh = getSheet(), two = sh.staves.length === 2;
   const sp = Math.min(24, H / (two ? 23 : 12)), gap = sp * 3.6, clefW = sp * 7.2, playX = Math.max(clefW + sp * 3, W * .24);
   ctx.save();
@@ -98,6 +98,11 @@ function drawSheet(W, H, beat) {
         const ledger = v => { ctx.save(); ctx.strokeStyle = "#6f6a62"; ctx.beginPath(); ctx.moveTo(x - sp, v); ctx.lineTo(x + sp, v); ctx.stroke(); ctx.restore(); };
         for (let s = st.bottom - 2; s >= n.step; s -= 2) ledger(yOf(s));
         for (let s = st.bottom + 10; s <= n.step; s += 2) ledger(yOf(s));
+        const hit = game?.byKey[n.key]?.at, a = hit ? (now - hit) / 380 : 1;
+        if (a < 1 && !calm) {                          // a ripple of light when the note is played
+          ctx.save(); ctx.globalAlpha = .55 * (1 - a); ctx.fillStyle = "#35d07f";
+          ctx.beginPath(); ctx.arc(x, y, sp * (.8 + a * 2), 0, 7); ctx.fill(); ctx.restore();
+        }
         glyph(G.head, x - hw, y);
         if (n.sign) glyph(n.sign, x - hw - sp * 1.2, y);
         if (n.dur === 3 || n.dur === 6) glyph(G.dot, x + hw + sp * .35, y - ((n.step - st.bottom) % 2 ? 0 : sp / 2));

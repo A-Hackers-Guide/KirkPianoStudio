@@ -23,12 +23,12 @@
 </header>
 <div id="controls">
   <div class="slide long"><label for="speed">Tempo</label>
-    <input type="range" id="speed" min="0" max="1000" step="1" value="829"><output id="speedtext" for="speed"></output></div>
+    <button id="slower" class="step" aria-label="1 BPM slower">−</button>
+    <input type="range" id="speed" min="0" max="1000" step="1" value="829"><button id="faster" class="step" aria-label="1 BPM faster">+</button><output id="speedtext" for="speed"></output></div>
   <div class="slide"><label for="sheet">Sheet music</label>
     <input type="range" id="sheet" min="0" max="100" step="1" value="30"><output id="sheettext" for="sheet"></output></div>
   <label><input type="checkbox" id="metro" checked> Metronome</label>
-  <label><input type="checkbox" id="follow"> Match my tempo</label>
-  <label><input type="checkbox" id="creep"> Speed up as I hit notes</label>
+  <label><input type="checkbox" id="follow"> Wait for me</label>
   <label><input type="checkbox" id="music" checked> Finish music</label>
 </div>
 <div id="student" hidden></div>
@@ -54,6 +54,7 @@
 <script src="js/screens.js"></script>
 <script src="js/keyboard.js"></script>
 <script src="js/sheet-music.js"></script>
+<script src="js/background.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/main.js"></script>

@@ -52,7 +52,7 @@ To change the passcode, choose **Piano Game > Change the teacher passcode** in t
 
 ## What a student does
 
-They open the game and press **Play**. It goes through everything assigned in one sitting, one step after another, until the steps and the minutes are both done. A step that's still too hard after several tries is saved for tomorrow, so nobody gets stuck. They can pause any time and keep their place.
+They open the game and press **Play**. It goes through everything assigned in one sitting, one step after another, until the steps and the minutes are both done. Every step uses the tempo you assigned. If a student misses the goal twice in a row, that lesson drops by 5 BPM, once a day at most, and climbs back as soon as they get it. A step that's still too hard after several tries is saved for tomorrow, so nobody gets stuck. They can pause any time and keep their place.
 
 ## The prize rule
 

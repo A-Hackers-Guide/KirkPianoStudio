@@ -4,7 +4,7 @@ const DAY = STORE + "-coach";
 const DRILL = MODES.length;                            // a spare slot for tricky-spot practice
 MODES.push({ id: "drill", hands: "right", name: "Tricky spot", hidden: true, bars: [...OPENING] });
 const BREAK_AFTER = 25 * 60000;                        // suggest a rest after this long
-const coach = { on: false, drill: null, timer: 0, saved: null, began: 0 };
+const coach = { on: false, drill: null, timer: 0, saved: null, began: 0, own: 0 };
 
 function today() {
   const d = new Date(), two = n => String(n).padStart(2, "0");
@@ -12,19 +12,23 @@ function today() {
 }
 const jobsNow = () => status?.list?.length ? status.list.map(a => ({ piece: a.piece, bpm: a.bpm })) : ON_YOUR_OWN;
 
+// With no teacher, the set tempo is wherever the player left the slider
+const ownTempo = () => coach.own || bpmNow();
+const setTempo = step => step.set || ownTempo();
+
 function loadDay() {
   let v = null;
   try { v = JSON.parse(localStorage.getItem(DAY)); } catch {}
-  const finished = Array.isArray(v?.finished) ? v.finished : [];
-  if (v?.plan?.day === today() && Array.isArray(v.plan.steps) && Array.isArray(v.plan.used)) return v;
-  return { plan: makePlan({ runs: load(), jobs: jobsNow(), day: today(), minutes: status?.minutes }), at: 0, points: 0, tries: 0, ms: 0, done: false, finished };
+  const finished = Array.isArray(v?.finished) ? v.finished : [], low = v?.low && typeof v.low === "object" ? v.low : {};
+  if (v?.plan?.day === today() && Array.isArray(v.plan.steps) && Array.isArray(v.plan.used) && v.low) return v;
+  return { plan: makePlan({ runs: load(), jobs: jobsNow(), day: today(), minutes: status?.minutes, low, own: ownTempo() }), at: 0, points: 0, tries: 0, ms: 0, done: false, finished, low };
 }
 // Picks up anything the teacher just assigned, even in the middle of practice
 function freshDay() {
   const v = loadDay();
   if (student && !status) return v;                    // offline: keep today's plan as it is
   if (!sameJobs(v.plan.jobs, jobsNow()) || (status && v.plan.minutes !== status.minutes)) {
-    v.plan = updatePlan(v.plan, v.at, jobsNow(), status?.minutes, load());
+    v.plan = updatePlan(v.plan, v.at, jobsNow(), status?.minutes, load(), v.low, ownTempo());
     if (v.done && v.plan.steps.length > v.at) { v.done = false; v.fresh = true; }
     saveDay(v);
   }
@@ -74,8 +78,8 @@ async function coachStart() {
   coach.on = true;
   coach.began = performance.now();
   coach.drill = null;
-  coach.saved = { speed: $("speed").value, follow: $("follow").checked, creep: $("creep").checked, current };
-  $("creep").checked = false;
+  coach.own = bpmNow();
+  coach.saved = { speed: $("speed").value, follow: $("follow").checked, current };
   $("stop").textContent = "Pause";
   coachPlay();
 }
@@ -84,7 +88,7 @@ function coachPlay() {
   coach.timer = 0;
   const v = freshDay();
   while (v.plan.steps[v.at]?.skipped) v.at++;
-  if (!v.plan.steps[v.at] && !extendPlan(v.plan, load(), v.ms)) return coachDone(v);
+  if (!v.plan.steps[v.at] && !extendPlan(v.plan, load(), v.ms, v.low, ownTempo())) return coachDone(v);
   const step = v.plan.steps[v.at];
   v.fresh = false;
   saveDay(v);
@@ -93,15 +97,13 @@ function coachPlay() {
     Object.assign(MODES[DRILL], { bars: coach.drill.bars, hands: LESSONS[step.lesson].hands });
     sheetFor = null;                                   // the sheet music has to be drawn again
     $("follow").checked = true;
-    setBpm(Math.max(20, coach.drill.bpm));
     pick(DRILL);
   } else {
-    step.bpm = step.follow ? undefined : stepBpm(step, load());
-    saveDay(v);
     $("follow").checked = !!step.follow;
-    setBpm(step.bpm || usualBpm(load(), step.lesson));
     pick(step.lesson);
   }
+  setBpm(tempoFor(v.low, step.lesson, setTempo(step)));
+  showSpeed();
   start();
   if (!game) coachPause();
 }
@@ -120,25 +122,26 @@ function coachAfter(run, grow, trouble, ms) {
     body = ok ? `Now put it back into <b>${LESSONS[step.lesson].name}</b>.` : "One more time on just this part.";
     if (ok) coach.drill = null;
   } else {
-    const r = judge(step, run.pct);
+    const r = judge(step, run.pct), set = setTempo(step);
+    const slower = r.lower && lowerTempo(v.low, step.lesson, set, today()), bpm = tempoFor(v.low, step.lesson, set);
+    if (r.action === "next" && !step.follow) restoreTempo(v.low, step.lesson, set);
     v.plan.steps[v.at] = r.step;
     if (r.action === "next" || r.action === "move-on") {
       if (r.action === "move-on") {
         r.step.moved = true;
-        // no point going faster until it's steady
-        if (step.kind === "steady") v.plan.steps.slice(v.at + 1).filter(s => s.lesson === step.lesson).forEach(s => { s.skipped = true; });
+        v.plan.used.push("stop " + step.from);
       }
       v.at++;
       while (v.plan.steps[v.at]?.skipped) v.at++;
-      if (!v.plan.steps[v.at]) extendPlan(v.plan, load(), v.ms);
+      if (!v.plan.steps[v.at]) extendPlan(v.plan, load(), v.ms, v.low, ownTempo());
       const then = v.plan.steps[v.at];
       head = r.action === "next" ? "Step done!" : "You worked hard on that!";
       body = then ? `Next: <b>${stepName(then)}</b>. ${then.why}` : "That was the last step!";
     } else if (r.action === "again") { head = `${r.step.got} in a row!`; body = `${r.step.row - r.step.got} more at ${PRIZE_PASS}% or better.`; }
     else if (r.action === "drill" && trouble.length) {
-      coach.drill = { lesson: step.lesson, bars: trickyBars(LESSONS[step.lesson], trouble), tries: 0, bpm: Math.round((r.step.bpm || run.bpm) * .8) };
+      coach.drill = { lesson: step.lesson, bars: trickyBars(LESSONS[step.lesson], trouble), tries: 0 };
       head = "Let's fix the tricky spot"; body = "Just a couple of bars, and the song waits for you.";
-    } else { head = "Try again"; body = r.step.bpm ? `A bit slower this time: ${r.step.bpm} BPM. You need ${step.goal}%.` : `You need ${step.goal}%. Take your time.`; }
+    } else { head = "Try again"; body = `${slower ? `Let's make it just ${TEMPO_STEP} BPM slower: ${bpm}.` : step.follow ? "Take your time." : `Same tempo, ${bpm} BPM.`} You need ${step.goal}%.`; }
   }
   saveDay(v);
   if (v.at >= v.plan.steps.length) return coachDone(v);
@@ -170,8 +173,9 @@ function coachEnd() {                                  // puts the player's own 
   coach.on = false;
   coach.drill = null;
   const s = coach.saved;
-  if (s) { $("speed").value = s.speed; $("follow").checked = s.follow; $("creep").checked = s.creep; pick(s.current); }
+  if (s) { $("speed").value = s.speed; $("follow").checked = s.follow; pick(s.current); }
   coach.saved = null;
+  coach.own = 0;
   $("stop").textContent = "Stop";
   fillMenu();
   lock(false);
